@@ -2,7 +2,6 @@ import { Router } from "express";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Doctor from "../models/Doctor.js";
-import DoctorApplication from "../models/DoctorApplication.js";
 import { authGuard } from "../middleware/auth.js";
 import { uploadDoctorDocuments, verifyDoctorDocumentSignatures } from "../middleware/doctorUpload.js";
 
@@ -64,24 +63,20 @@ router.post(
         consultationFee: Number(consultationFee),
         isAvailable: false,
       });
-      const application = await DoctorApplication.create({
-        userId: user.id,
-        licenseNumber,
-        qualifications,
-        specialization,
-        consultationFee: Number(consultationFee),
-        legalConsent: true,
-        consentedAt: new Date(),
-        documents: req.doctorDocuments,
-        status: "pending",
-      });
+      doctor.licenseNumber = licenseNumber;
+      doctor.qualifications = qualifications;
+      doctor.legalConsent = true;
+      doctor.consentedAt = new Date();
+      doctor.applicationStatus = "pending";
+      doctor.documents = req.doctorDocuments;
+      await doctor.save();
 
       return res.status(201).json({
         success: true,
         message: "Application received. Sign-in will be available after document verification.",
         data: {
-          applicationId: application.id,
-          status: application.status,
+          applicationId: doctor.id,
+          status: doctor.applicationStatus,
           user: {
             id: user.id,
             name: user.name,
@@ -111,12 +106,12 @@ router.post("/login", async (req, res, next) => {
       return res.status(401).json({ success: false, message: "Email or password is incorrect." });
     }
     if (user.role === "doctor") {
-      const application = await DoctorApplication.findOne({ userId: user.id }).select("status");
-      if (application && application.status !== "approved") {
-        const message = application.status === "rejected"
+      const doctor = await Doctor.findOne({ userId: user.id }).select("applicationStatus");
+      if (doctor && doctor.applicationStatus !== "approved") {
+        const message = doctor.applicationStatus === "rejected"
           ? "Your doctor application was not approved. Contact the clinic for next steps."
           : "Your doctor application is awaiting document verification.";
-        return res.status(403).json({ success: false, message, applicationStatus: application.status });
+        return res.status(403).json({ success: false, message, applicationStatus: doctor.applicationStatus });
       }
     }
     return res.json({

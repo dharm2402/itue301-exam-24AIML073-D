@@ -5,19 +5,22 @@ import { authGuard, authorize } from "../middleware/auth.js";
 import { doctorCache } from "../cache.js";
 
 const router = Router();
+const DOCTORS_CACHE_KEY = "doctors:all";
 
 router.get("/", async (_req, res, next) => {
   try {
-    const cachedDoctors = doctorCache.get("availableDoctors");
-    if (cachedDoctors) {
-      return res.json({ success: true, data: cachedDoctors, cache: "HIT" });
+    const cachedDoctors = doctorCache.get(DOCTORS_CACHE_KEY);
+    if (cachedDoctors !== undefined) {
+      res.set("X-Cache", "HIT");
+      return res.json({ success: true, data: cachedDoctors });
     }
     const doctors = await Doctor.find({ isAvailable: true })
       .select("name specialization consultationFee isAvailable")
       .sort({ name: 1 })
       .lean();
-    doctorCache.set("availableDoctors", doctors);
-    return res.json({ success: true, data: doctors, cache: "MISS" });
+    doctorCache.set(DOCTORS_CACHE_KEY, doctors, 60);
+    res.set("X-Cache", "MISS");
+    return res.json({ success: true, data: doctors });
   } catch (error) {
     return next(error);
   }
@@ -40,7 +43,7 @@ router.patch("/:id", authGuard, authorize("doctor"), async (req, res, next) => {
 
     doctor.isAvailable = req.body.isAvailable;
     await doctor.save();
-    doctorCache.del("availableDoctors");
+    doctorCache.del(DOCTORS_CACHE_KEY);
     return res.json({ success: true, data: doctor });
   } catch (error) {
     return next(error);

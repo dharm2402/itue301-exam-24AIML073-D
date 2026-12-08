@@ -87,7 +87,7 @@ export default function DoctorRegistrationPage() {
                 <h3>Account details</h3>
                 <label>Full legal name<input autoComplete="name" maxLength="80" minLength="2" name="name" onChange={updateField} required value={form.name} /></label>
                 <label>Professional email<input autoComplete="email" name="email" onChange={updateField} required type="email" value={form.email} /></label>
-                <label>Phone number<input autoComplete="tel" name="phone" onChange={updateField} pattern="\+?[0-9]{8,15}" required value={form.phone} /></label>
+                <label>Phone number<input autoComplete="tel" name="phone" onChange={updateField} pattern="[0-9]{10}" required value={form.phone} /></label>
                 <label>Create password<input autoComplete="new-password" minLength="8" name="password" onChange={updateField} required type="password" value={form.password} /></label>
               </div>
               <div className="registration-section">
@@ -95,7 +95,7 @@ export default function DoctorRegistrationPage() {
                 <label>Medical license / registration number<input maxLength="80" name="licenseNumber" onChange={updateField} required value={form.licenseNumber} /></label>
                 <label>Qualifications<textarea maxLength="1000" minLength="5" name="qualifications" onChange={updateField} placeholder="Degrees, institutions, and relevant qualifications" required rows="3" value={form.qualifications} /></label>
                 <label>Specialization<input maxLength="100" name="specialization" onChange={updateField} required value={form.specialization} /></label>
-                <label>Consultation fee (₹)<input max="100000" min="1" name="consultationFee" onChange={updateField} required type="number" value={form.consultationFee} /></label>
+                <label>Consultation fee (₹)<input max="5000" min="100" name="consultationFee" onChange={updateField} required type="number" value={form.consultationFee} /></label>
               </div>
               <div className="registration-section">
                 <h3>Legal documents</h3>

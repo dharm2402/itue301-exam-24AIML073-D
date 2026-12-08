@@ -16,13 +16,25 @@ export function errorHandler(error, _req, res, _next) {
     return res.status(400).json({ success: false, message: "Request body must contain valid JSON." });
   }
   if (error.name === "ValidationError") {
-    return res.status(400).json({ success: false, message: error.message });
+    const errors = Object.values(error.errors).map(({ path, message }) => ({
+      field: path,
+      message,
+    }));
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed.",
+      errors,
+    });
   }
   if (error.code === 11000) {
     return res.status(409).json({ success: false, message: "An account or appointment already exists for that value." });
   }
   if (error.name === "CastError") {
-    return res.status(400).json({ success: false, message: "Invalid identifier or value." });
+    return res.status(400).json({
+      success: false,
+      message: `Invalid value for ${error.path}.`,
+      errors: [{ field: error.path, message: "Invalid identifier or value." }],
+    });
   }
 
   console.error(`[api-error] ${error.message}`);

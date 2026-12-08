@@ -56,7 +56,7 @@ export default function SignupPage() {
           </label>
           <label>
             Phone number
-            <input autoComplete="tel" name="phone" onChange={updateField} pattern="\+?[0-9]{8,15}" required value={form.phone} />
+            <input autoComplete="tel" name="phone" onChange={updateField} pattern="[0-9]{10}" required value={form.phone} />
           </label>
           <label>
             Password

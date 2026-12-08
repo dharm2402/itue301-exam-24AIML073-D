@@ -1,25 +1,35 @@
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import Appointment, { APPOINTMENT_STATUSES } from "../models/Appointment.js";
 import Doctor from "../models/Doctor.js";
 import { authGuard, authorize } from "../middleware/auth.js";
 import { validateAppointment } from "../middleware/validateAppointment.js";
-import { queueAppointmentEvent } from "../appointmentEvents.js";
+import { appointmentEvents } from "../../../events/appointmentEvents.js";
 
 const router = Router();
 
 router.post("/", validateAppointment, authGuard, authorize("patient"), async (req, res, next) => {
   try {
-    const { doctorId, date, dateValue, timeSlot, visitType } = req.validatedAppointment;
+    const { doctorId, date, timeSlot, visitType } = req.validatedAppointment;
 
     const doctor = await Doctor.findOne({ _id: doctorId, isAvailable: true });
-    if (!doctor) return res.status(404).json({ success: false, message: "Doctor is unavailable or does not exist." });
+    if (!doctor) return res.status(400).json({ success: false, message: "Doctor does not exist or is unavailable." });
+    const existingBooking = await Appointment.findOne({
+      doctorId,
+      date,
+      timeSlot,
+      status: { $ne: "cancelled" },
+    }).select("_id");
+    if (existingBooking) {
+      return res.status(409).json({ success: false, message: "That doctor and time slot is already booked." });
+    }
+
     const fee = visitType === "video"
       ? Math.round(doctor.consultationFee * 0.8)
       : doctor.consultationFee;
     const appointment = await Appointment.create({
-      appointmentNo: `MS-${Date.now()}-${randomBytes(3).toString("hex").toUpperCase()}`,
+      appointmentNo: `MS${Date.now()}${randomInt(100000, 1000000)}`,
       patientId: req.user.id,
       doctorId: doctor.id,
       date,
@@ -27,13 +37,17 @@ router.post("/", validateAppointment, authGuard, authorize("patient"), async (re
       visitType,
       fee,
       status: "booked",
-      slotKey: `${doctor.id}:${dateValue}:${timeSlot}`,
     });
     const populated = await appointment.populate("doctorId", "name specialization");
-    queueAppointmentEvent("booked", appointment.appointmentNo);
+    appointmentEvents.emit("appointment-booked", {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: populated.doctorId.name,
+      date: appointment.date,
+      timeSlot: appointment.timeSlot,
+    });
     return res.status(201).json({ success: true, data: populated });
   } catch (error) {
-    if (error.code === 11000 && error.keyPattern?.slotKey) {
+    if (error.code === 11000 && error.keyPattern?.doctorId) {
       return res.status(409).json({ success: false, message: "That doctor and time slot is already booked." });
     }
     return next(error);
@@ -44,7 +58,7 @@ router.get("/my", authGuard, authorize("patient"), async (req, res, next) => {
   try {
     const appointments = await Appointment.find({ patientId: req.user.id })
       .populate("doctorId", "name specialization")
-      .sort({ date: 1, timeSlot: 1 });
+      .sort({ date: -1 });
     return res.json({ success: true, data: appointments });
   } catch (error) {
     return next(error);
@@ -65,18 +79,17 @@ router.patch("/:id/cancel", authGuard, authorize("patient"), async (req, res, ne
       return res.status(403).json({ success: false, message: "You can only cancel your own appointment." });
     }
     if (existing.status !== "booked") {
-      return res.status(409).json({ success: false, message: "Only booked appointments can be cancelled." });
+      return res.status(400).json({ success: false, message: "Only booked appointments can be cancelled." });
     }
 
     const appointment = await Appointment.findOneAndUpdate(
       { _id: req.params.id, patientId: req.user.id, status: "booked" },
-      { $set: { status: "cancelled" }, $unset: { slotKey: 1 } },
+      { $set: { status: "cancelled" } },
       { new: true, runValidators: true },
     ).populate("doctorId", "name specialization");
     if (!appointment) {
-      return res.status(409).json({ success: false, message: "Appointment is no longer available to cancel." });
+      return res.status(400).json({ success: false, message: "Appointment is no longer booked and cannot be cancelled." });
     }
-    queueAppointmentEvent("cancelled", appointment.appointmentNo);
     return res.json({ success: true, data: appointment });
   } catch (error) {
     return next(error);
@@ -127,7 +140,6 @@ router.patch("/:id/status", authGuard, authorize("doctor"), async (req, res, nex
       { new: true, runValidators: true },
     ).populate("patientId", "name phone");
     if (!appointment) return res.status(409).json({ success: false, message: "Appointment status changed before this update." });
-    queueAppointmentEvent(status, appointment.appointmentNo);
     return res.json({ success: true, data: appointment });
   } catch (error) {
     return next(error);

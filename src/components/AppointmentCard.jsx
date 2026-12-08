@@ -6,6 +6,10 @@ const STATUS_COLORS = {
   cancelled: "grey",
 };
 
+function formatDoctorName(name) {
+  return String(name || "").replace(/^Dr\.?\s*/i, "");
+}
+
 function formatDate(value) {
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
@@ -33,7 +37,7 @@ export default function AppointmentCard({
       <div className="appointment-heading">
         <div>
           <p className="eyebrow">Appointment {appointmentNo}</p>
-          <h3>Dr. {doctorName}</h3>
+          <h3>Dr. {formatDoctorName(doctorName)}</h3>
         </div>
         <span className={`status-pill status-${badgeColor}`}>
           {status.replaceAll("-", " ")}

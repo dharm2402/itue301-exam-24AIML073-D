@@ -25,6 +25,39 @@ Open the Vite URL (normally `http://localhost:5173`). The API is at `http://loca
 
 To run the API without the watcher, use `npm start`.
 
+## MongoDB schemas and booking rules
+
+The `User`, `Doctor`, and `Appointment` Mongoose schemas all use timestamps. Patient phone numbers are ten digits; doctor fees range from ₹100–₹5,000. Appointment indexes cover doctor/date/time (unique for non-cancelled appointments) and patient/date (newest first). Booking validates an available doctor, checks for a non-cancelled clash, computes the fee on the server, and stores the date at UTC midnight. The doctor seed creates four fictional doctors, including one unavailable profile.
+
+Validation evidence: submitting phone `123` returns HTTP 400 with `{"success":false,"message":"Validation failed.","errors":[{"field":"phone","message":"Path \`phone\` is invalid (123)."}]}`. Duplicate email returns HTTP 409.
+
+## Cache response-time evidence
+
+Local development measurements against `GET /api/v1/doctors` (client-observed HTTP request duration; each MISS followed a doctor availability update that invalidated the cache):
+
+| Result | Request 1 | Request 2 | Request 3 | Average |
+|---|---:|---:|---:|---:|
+| MISS | 1.11 ms | 0.92 ms | 1.06 ms | 1.03 ms |
+| HIT | 0.39 ms | 0.38 ms | 0.30 ms | 0.36 ms |
+
+Interpretation: in this local run, cached HIT responses averaged 0.36 ms versus 1.03 ms for database-backed MISS responses.
+
+## Asynchronous appointment reminder
+
+The shared `EventEmitter` emits `appointment-booked` after the appointment save. Its reminder listener starts a simulated SMS reminder and waits two seconds without delaying the 201 response. Console evidence from a local run (same appointment number) shows the response log before reminder completion:
+
+```text
+[POST] [/api/v1/appointments] [201] [5.2 ms]
+[REMINDER] done 2026-12-08T09:22:01.686Z appointment=MS1796721719682372572 doctor=doctor ... date=2026-12-09 time=09:00
+```
+
+## Scaling analysis (three backend instances)
+
+Each instance has its own `node-cache`, so a doctor update on one leaves stale entries on the others; replace it with shared Redis caching and cross-instance invalidation.
+An in-process EventEmitter reaches only the instance handling the booking; publish reminders to a shared durable queue (such as BullMQ/Redis or RabbitMQ) with an independent worker.
+Two instances can both pass the clash query at once; enforce booking uniqueness atomically with the MongoDB compound unique index/transaction, mapping duplicate-key errors to 409.
+Keep API instances stateless: shared cache, database-enforced invariants, and externalized jobs allow any instance behind the load balancer to handle each request.
+
 ## API
 
 The REST API uses JWT authentication with a one-hour expiry, bcrypt password hashing, role authorization, request logging, schema validation, doctor-list caching, and asynchronous appointment events.
@@ -65,7 +98,7 @@ Measured with `npm run build` on the same source, first without the lazy import 
 
 | Build | Main JavaScript bundle | Doctor Panel chunk |
 |---|---:|---:|
-| Before lazy loading | 200.25 kB (64.88 kB gzip) | Included in main bundle |
-| After lazy loading | 201.13 kB (65.34 kB gzip) | 0.56 kB (0.31 kB gzip), separate |
+| Before lazy loading | 208.61 kB (66.54 kB gzip) | Included in main bundle |
+| After lazy loading | 209.33 kB (66.98 kB gzip) | 0.56 kB (0.31 kB gzip), separate |
 
 This Doctor Panel is only a small placeholder, so the main bundle does not shrink in this measurement; the result verifies code splitting and deferred loading rather than a meaningful size reduction. The successful production build emitted a separate `DoctorPanel-*.js` chunk. For the required submission screenshots, capture the `npm run build` output, then open browser DevTools **Network**, select **Slow 3G**, load a non-doctor route, and capture the Network tab after navigating to `/doctor` when the DoctorPanel chunk request appears.

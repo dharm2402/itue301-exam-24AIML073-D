@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     password: { type: String, required: true, minlength: 8, select: false },
-    phone: { type: String, required: true, match: /^[+]?[\d\s()-]{8,20}$/ },
+    phone: { type: String, required: true, match: /^\d{10}$/ },
     role: { type: String, enum: ["patient", "doctor", "admin"], default: "patient", required: true },
   },
   { timestamps: true, collection: "User" },

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import multer from "multer";
+import { encryptDocument } from "../documentEncryption.js";
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
@@ -53,13 +54,14 @@ export function verifyDoctorDocumentSignatures(req, res, next) {
         message: `The ${kind} document contents do not match its file type.`,
       });
     }
+    const encryptedDocument = encryptDocument(bytes);
     documents.push({
       kind,
       originalName: file.originalname.replace(/[^\w.-]/g, "_").slice(0, 180),
       mimeType: file.mimetype,
       size: file.size,
       sha256: createHash("sha256").update(file.buffer).digest("hex"),
-      data: file.buffer,
+      ...encryptedDocument,
     });
   }
   req.doctorDocuments = documents;

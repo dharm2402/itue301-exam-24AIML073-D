@@ -6,6 +6,10 @@ const TIME_SLOTS = [
   "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30",
 ];
 
+function formatDoctorName(name) {
+  return String(name || "").replace(/^Dr\.?\s*/i, "");
+}
+
 export default function BookAppointmentPage() {
   const { token } = useAuth();
   const [doctors, setDoctors] = useState([]);
@@ -95,7 +99,7 @@ export default function BookAppointmentPage() {
                   <option value="">Select a doctor</option>
                   {doctors.map((doctor) => (
                     <option key={doctor._id} value={doctor._id}>
-                      Dr. {doctor.name} · {doctor.specialization} · ₹{doctor.consultationFee}
+                      Dr. {formatDoctorName(doctor.name)} · {doctor.specialization} · ₹{doctor.consultationFee}
                     </option>
                   ))}
                 </select>

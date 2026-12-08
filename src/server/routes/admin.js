@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { authGuard, authorize } from "../middleware/auth.js";
 import { doctorCache, performanceCache } from "../cache.js";
 import Doctor from "../models/Doctor.js";
-import DoctorApplication from "../models/DoctorApplication.js";
+import { decryptDocument } from "../documentEncryption.js";
 
 const router = Router();
 
@@ -17,10 +17,10 @@ router.get("/performance", authGuard, authorize("admin"), (_req, res) => {
   });
 });
 
-router.get("/doctor-applications", authGuard, authorize("admin"), async (req, res, next) => {
+router.get("/doctor-applications", authGuard, authorize("admin"), async (_req, res, next) => {
   try {
-    const applications = await DoctorApplication.find({ status: req.query.status || "pending" })
-      .select("-documents.data")
+    const applications = await Doctor.find({ applicationStatus: "pending" })
+      .select("-documents.encryptedData")
       .populate("userId", "name email phone")
       .sort({ createdAt: 1 })
       .lean();
@@ -43,8 +43,8 @@ router.get(
     }
 
     try {
-      const application = await DoctorApplication.findById(req.params.applicationId)
-        .select("+documents.data");
+      const application = await Doctor.findById(req.params.applicationId)
+        .select("+documents.encryptedData");
       if (!application) {
         return res.status(404).json({ success: false, message: "Doctor application not found." });
       }
@@ -59,7 +59,7 @@ router.get(
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       });
-      return res.send(document.data);
+      return res.send(decryptDocument(document));
     } catch (error) {
       return next(error);
     }
@@ -79,25 +79,29 @@ router.patch("/doctor-applications/:applicationId", authGuard, authorize("admin"
   }
 
   try {
-    const application = await DoctorApplication.findOneAndUpdate(
-      { _id: req.params.applicationId, status: "pending" },
-      { $set: { status, reviewNote: reviewNote.trim(), reviewedAt: new Date() } },
-      { new: true, runValidators: true },
-    ).select("-documents.data");
+    const application = await Doctor.findOne({
+      _id: req.params.applicationId,
+      applicationStatus: "pending",
+    });
     if (!application) {
       return res.status(404).json({ success: false, message: "Pending doctor application not found." });
     }
-
-    const doctor = await Doctor.findOneAndUpdate(
-      { userId: application.userId },
-      { $set: { isAvailable: status === "approved" } },
-      { new: true },
-    );
-    if (!doctor) {
-      return res.status(404).json({ success: false, message: "Doctor profile not found for this application." });
-    }
-    doctorCache.del("availableDoctors");
-    return res.json({ success: true, data: application });
+    application.applicationStatus = status;
+    application.reviewNote = reviewNote.trim();
+    application.reviewedAt = new Date();
+    application.isAvailable = status === "approved";
+    await application.save();
+    doctorCache.del("doctors:all");
+    return res.json({
+      success: true,
+      data: {
+        id: application.id,
+        userId: application.userId,
+        applicationStatus: application.applicationStatus,
+        reviewNote: application.reviewNote,
+        reviewedAt: application.reviewedAt,
+      },
+    });
   } catch (error) {
     return next(error);
   }

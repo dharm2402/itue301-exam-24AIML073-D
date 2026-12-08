@@ -8,7 +8,6 @@
     "dev:server": "node --watch server.js",
     "start": "node server.js",
     "seed:admin": "node scripts/createAdmin.js",
-    "seed:doctor": "node scripts/createDoctor.js",
     "seed:demo-doctors": "node scripts/seedDemoDoctors.js",
     "build": "vite build",
     "preview": "vite preview"
