@@ -13,7 +13,9 @@ export const uploadDoctorDocuments = multer({
   },
   fileFilter(_req, file, callback) {
     if (!allowedTypes.has(file.mimetype)) {
-      return callback(new Error("Documents must be PDF, JPEG, or PNG files."));
+      const error = new Error("Documents must be PDF, JPEG, or PNG files.");
+      error.status = 400;
+      return callback(error);
     }
     return callback(null, true);
   },

@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { apiRequest, getApiData } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
 
@@ -78,6 +77,7 @@ export default function LoginPage() {
           </button>
         </form>
         <p className="auth-switch">New to MediSlot? <Link to="/signup">Create a patient account</Link></p>
+        <p className="auth-switch">Are you a clinician? <Link to="/doctor/login">Doctor sign in</Link></p>
       </section>
     </main>
   );

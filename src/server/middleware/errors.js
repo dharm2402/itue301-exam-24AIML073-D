@@ -9,6 +9,9 @@ export function errorHandler(error, _req, res, _next) {
       : "The uploaded documents exceed the allowed upload limits.";
     return res.status(400).json({ success: false, message });
   }
+  if (error.status === 400) {
+    return res.status(400).json({ success: false, message: error.message });
+  }
   if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
     return res.status(400).json({ success: false, message: "Request body must contain valid JSON." });
   }

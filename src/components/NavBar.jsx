@@ -35,6 +35,8 @@ export default function NavBar() {
           <>
             <NavLink to="/">Log in</NavLink>
             <NavLink to="/signup">Create account</NavLink>
+            <NavLink to="/doctor/login">Doctor sign in</NavLink>
+            <NavLink to="/doctor/register">Doctor registration</NavLink>
           </>
         )}
       </nav>

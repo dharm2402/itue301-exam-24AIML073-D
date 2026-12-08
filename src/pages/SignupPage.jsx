@@ -68,6 +68,7 @@ export default function SignupPage() {
           </button>
         </form>
         <p className="auth-switch">Already registered? <Link to="/">Sign in</Link></p>
+        <p className="auth-switch">Are you a clinician? <Link to="/doctor/register">Apply as a doctor</Link></p>
       </section>
     </main>
   );

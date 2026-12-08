@@ -4,6 +4,8 @@ import NavBar from "./components/NavBar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { useAuth } from "./context/AuthContext.jsx";
 import BookAppointmentPage from "./pages/BookAppointmentPage.jsx";
+import DoctorLoginPage from "./pages/DoctorLoginPage.jsx";
+import DoctorRegistrationPage from "./pages/DoctorRegistrationPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MyAppointmentsPage from "./pages/MyAppointmentsPage.jsx";
 import SignupPage from "./pages/SignupPage.jsx";
@@ -23,6 +25,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/doctor/login" element={<DoctorLoginPage />} />
+        <Route path="/doctor/register" element={<DoctorRegistrationPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/book" element={<BookAppointmentPage />} />
           <Route path="/my-appointments" element={<MyAppointmentsPage />} />

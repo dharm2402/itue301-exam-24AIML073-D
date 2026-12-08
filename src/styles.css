@@ -42,6 +42,8 @@ h3 { font-size: 19px; margin-bottom: 0; }
 .form-stack > label, .form-row label { display: grid; gap: 9px; color: #344a5a; font-size: 13px; font-weight: 600; }
 input:not([type="radio"]), select { width: 100%; min-height: 47px; padding: 0 13px; background: #fbfcfd; border: 1px solid #dfe7ed; border-radius: 8px; color: #263d4d; outline: none; }
 input:focus, select:focus { border-color: #52b9ae; box-shadow: 0 0 0 3px #0c9b8e14; }
+textarea { width: 100%; padding: 12px 13px; border: 1px solid #dfe7ed; border-radius: 8px; background: #fbfcfd; color: #263d4d; font: inherit; resize: vertical; outline: none; }
+textarea:focus { border-color: #52b9ae; box-shadow: 0 0 0 3px #0c9b8e14; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field-note { color: var(--muted); font-size: 12px; font-weight: 400; }
 .visit-options { padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -116,6 +118,19 @@ td select { min-height: 36px; }
 .auth-card .muted { margin-bottom: 27px; }
 .auth-switch { margin: 22px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
 .auth-switch a { color: var(--teal); font-weight: 700; text-decoration: none; }
+.doctor-registration-layout { align-items: start; }
+.doctor-registration-layout .auth-aside { position: sticky; top: 110px; margin-top: 40px; }
+.doctor-registration-card { width: min(100%, 560px); }
+.registration-section { display: grid; gap: 16px; padding: 19px; border: 1px solid var(--line); border-radius: 12px; }
+.registration-section h3 { margin: 0; font-size: 15px; }
+.registration-section > label { display: grid; gap: 8px; color: #344a5a; font-size: 13px; font-weight: 600; }
+.file-field input[type="file"] { width: 100%; color: #526878; font-size: 12px; }
+.file-field input[type="file"]::file-selector-button { margin-right: 10px; padding: 9px 12px; border: 0; border-radius: 7px; background: #e8f4f2; color: #087f75; font-weight: 700; cursor: pointer; }
+.legal-consent { display: grid; grid-template-columns: 19px 1fr; align-items: start; gap: 10px; color: #536978; font-size: 12px; line-height: 1.65; }
+.legal-consent input { margin-top: 3px; accent-color: var(--teal); }
+.application-success { text-align: center; }
+.application-success .muted { margin: 12px 0 22px; }
+.button-link { display: block; text-align: center; text-decoration: none; }
 
 @media (max-width: 760px) {
   .site-header { height: auto; min-height: 68px; padding: 14px 20px; gap: 15px; }
@@ -125,6 +140,7 @@ td select { min-height: 36px; }
   .page-shell { margin-top: 37px; }
   .booking-aside { grid-template-columns: 1fr 1fr; }
   .auth-layout { gap: 34px; padding: 44px 24px; }
+  .doctor-registration-layout .auth-aside { position: static; margin-top: 0; }
   .auth-aside { text-align: center; margin: auto; }
   .auth-aside > p:not(.eyebrow) { margin-left: auto; margin-right: auto; }
   .aside-stat { justify-content: center; margin-top: 20px; }
