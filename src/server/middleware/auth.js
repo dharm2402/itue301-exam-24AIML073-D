@@ -10,6 +10,8 @@ export async function authGuard(req, res, next) {
   try {
     const payload = jwt.verify(authorization.slice(7), process.env.JWT_SECRET);
     if (
+      !payload ||
+      typeof payload !== "object" ||
       typeof payload.id !== "string" ||
       !mongoose.isValidObjectId(payload.id) ||
       typeof payload.role !== "string"

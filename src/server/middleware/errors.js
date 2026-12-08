@@ -3,6 +3,12 @@ export function notFoundHandler(_req, res) {
 }
 
 export function errorHandler(error, _req, res, _next) {
+  if (error.name === "MulterError") {
+    const message = error.code === "LIMIT_FILE_SIZE"
+      ? "Each legal document must be 5 MB or smaller."
+      : "The uploaded documents exceed the allowed upload limits.";
+    return res.status(400).json({ success: false, message });
+  }
   if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
     return res.status(400).json({ success: false, message: "Request body must contain valid JSON." });
   }
