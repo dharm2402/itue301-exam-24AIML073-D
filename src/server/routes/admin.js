@@ -6,6 +6,7 @@ const router = Router();
 
 router.get("/performance", authGuard, authorize("admin"), (_req, res) => {
   res.json({
+    success: true,
     data: {
       doctorCache: doctorCache.getStats(),
       appointmentEventsProcessed: performanceCache.get("appointmentEventsProcessed") || 0,

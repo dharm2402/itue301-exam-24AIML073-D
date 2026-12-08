@@ -22,16 +22,14 @@ app.use(express.json({ limit: "20kb" }));
 
 app.get("/api/v1/health", (_req, res) => {
   res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({
+    success: mongoose.connection.readyState === 1,
     status: mongoose.connection.readyState === 1 ? "ok" : "database-unavailable",
+    message: mongoose.connection.readyState === 1
+      ? "API and MongoDB are healthy."
+      : "MongoDB is not connected.",
   });
 });
 
-app.use("/api/v1", (req, res, next) => {
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ message: "Database is not connected. Check MONGO_URI and MongoDB status." });
-  }
-  return next();
-});
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/doctors", doctorRoutes);
 app.use("/api/v1/appointments", appointmentRoutes);

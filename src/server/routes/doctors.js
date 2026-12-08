@@ -1,6 +1,6 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import Doctor from "../models/Doctor.js";
-import User from "../models/User.js";
 import { authGuard, authorize } from "../middleware/auth.js";
 import { doctorCache } from "../cache.js";
 
@@ -10,58 +10,38 @@ router.get("/", async (_req, res, next) => {
   try {
     const cachedDoctors = doctorCache.get("availableDoctors");
     if (cachedDoctors) {
-      return res.json({ data: cachedDoctors, cache: "HIT" });
+      return res.json({ success: true, data: cachedDoctors, cache: "HIT" });
     }
     const doctors = await Doctor.find({ isAvailable: true })
       .select("name specialization consultationFee isAvailable")
       .sort({ name: 1 })
       .lean();
     doctorCache.set("availableDoctors", doctors);
-    return res.json({ data: doctors, cache: "MISS" });
+    return res.json({ success: true, data: doctors, cache: "MISS" });
   } catch (error) {
     return next(error);
   }
 });
 
-router.post("/", authGuard, authorize("admin"), async (req, res, next) => {
-  let createdUser;
+router.patch("/:id", authGuard, authorize("doctor"), async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: "Invalid doctor id." });
+  }
+  if (typeof req.body.isAvailable !== "boolean") {
+    return res.status(400).json({ success: false, message: "isAvailable must be a boolean." });
+  }
+
   try {
-    const { name, email, password, phone, specialization, consultationFee } = req.body;
-    createdUser = await User.create({ name, email, password, phone, role: "doctor" });
-    const doctor = await Doctor.create({
-      userId: createdUser.id,
-      name,
-      specialization,
-      consultationFee,
-      isAvailable: true,
-    });
-    doctorCache.del("availableDoctors");
-    return res.status(201).json({ data: doctor });
-  } catch (error) {
-    if (createdUser) {
-      try {
-        await User.findByIdAndDelete(createdUser.id);
-      } catch (cleanupError) {
-        console.error("Could not remove incomplete doctor account:", cleanupError);
-      }
+    const doctor = await Doctor.findById(req.params.id);
+    if (!doctor) return res.status(404).json({ success: false, message: "Doctor not found." });
+    if (String(doctor.userId) !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You can only update your own doctor profile." });
     }
-    return next(error);
-  }
-});
 
-router.patch("/:id", authGuard, authorize("admin"), async (req, res, next) => {
-  try {
-    const allowedFields = ["name", "specialization", "consultationFee", "isAvailable"];
-    const updates = Object.fromEntries(
-      Object.entries(req.body).filter(([field]) => allowedFields.includes(field)),
-    );
-    const doctor = await Doctor.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true,
-    });
-    if (!doctor) return res.status(404).json({ message: "Doctor not found." });
+    doctor.isAvailable = req.body.isAvailable;
+    await doctor.save();
     doctorCache.del("availableDoctors");
-    return res.json({ data: doctor });
+    return res.json({ success: true, data: doctor });
   } catch (error) {
     return next(error);
   }
