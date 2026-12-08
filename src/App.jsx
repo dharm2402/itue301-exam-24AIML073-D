@@ -6,6 +6,7 @@ import { useAuth } from "./context/AuthContext.jsx";
 import BookAppointmentPage from "./pages/BookAppointmentPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MyAppointmentsPage from "./pages/MyAppointmentsPage.jsx";
+import SignupPage from "./pages/SignupPage.jsx";
 
 const DoctorPanel = lazy(() => import("./pages/DoctorPanel.jsx"));
 
@@ -21,15 +22,16 @@ export default function App() {
       <NavBar />
       <Routes>
         <Route path="/" element={<HomeRoute />} />
+        <Route path="/signup" element={<SignupPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/book" element={<BookAppointmentPage />} />
           <Route path="/my-appointments" element={<MyAppointmentsPage />} />
         </Route>
-        <Route element={<ProtectedRoute requiredRole="doctor" />}>
+        <Route element={<ProtectedRoute requiredRole="doctor" unauthorizedPath="/my-appointments" />}>
           <Route
             path="/doctor"
             element={
-              <Suspense fallback={<main className="page-shell"><p className="loading-state" role="status">Loading doctor panel…</p></main>}>
+              <Suspense fallback={<main className="page-shell"><p className="loading-state" role="status">Loading doctor tools…</p></main>}>
                 <DoctorPanel />
               </Suspense>
             }

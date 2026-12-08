@@ -32,7 +32,10 @@ export default function NavBar() {
             </button>
           </>
         ) : (
-          <NavLink to="/">Log in</NavLink>
+          <>
+            <NavLink to="/">Log in</NavLink>
+            <NavLink to="/signup">Create account</NavLink>
+          </>
         )}
       </nav>
     </header>

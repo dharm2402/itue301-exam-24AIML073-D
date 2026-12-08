@@ -57,12 +57,16 @@ export default function BookAppointmentPage() {
     setSuccess("");
     setSubmitting(true);
     try {
-      const response = getApiData(await apiRequest("/appointments", {
+      const payload = getApiData(await apiRequest("/appointments", {
         method: "POST",
         token,
         body: JSON.stringify(form),
       }));
-      setSuccess(`Appointment ${response.appointmentNo || "booked"} confirmed.`);
+      const response = payload.appointment || payload;
+      if (!response?.appointmentNo) {
+        throw new Error("The server did not return an appointment number.");
+      }
+      setSuccess(`Appointment ${response.appointmentNo} confirmed.`);
       setForm({ doctorId: "", date: "", timeSlot: "", visitType: "in-person" });
     } catch (requestError) {
       setError(requestError.message);

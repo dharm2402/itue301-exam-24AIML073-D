@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 
-export default function ProtectedRoute({ requiredRole }) {
+export default function ProtectedRoute({ requiredRole, unauthorizedPath = "/" }) {
   const { token, role } = useAuth();
 
   if (!token) {
@@ -9,7 +9,7 @@ export default function ProtectedRoute({ requiredRole }) {
   }
 
   if (requiredRole && role !== requiredRole) {
-    return <Navigate to={role === "patient" ? "/book" : "/"} replace />;
+    return <Navigate to={unauthorizedPath} replace />;
   }
 
   return <Outlet />;

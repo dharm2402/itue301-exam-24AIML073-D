@@ -1,6 +1,16 @@
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE_URL ||
+  "http://localhost:5001/api/v1"
 ).replace(/\/+$/, "");
+
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 export async function apiRequest(path, { token, ...options } = {}) {
   const headers = new Headers(options.headers || {});
@@ -18,7 +28,10 @@ export async function apiRequest(path, { token, ...options } = {}) {
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(payload?.message || `Request failed (${response.status})`);
+    throw new ApiError(
+      payload?.message || `Request failed (${response.status})`,
+      response.status,
+    );
   }
 
   return payload;
