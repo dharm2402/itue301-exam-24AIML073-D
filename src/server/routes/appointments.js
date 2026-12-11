@@ -8,6 +8,8 @@ import { validateAppointment } from "../middleware/validateAppointment.js";
 import { appointmentEvents } from "../../../events/appointmentEvents.js";
 
 const router = Router();
+const SLOT_CONFLICT_MESSAGE =
+  "This doctor is not free at that date and time. Please choose another time for your appointment.";
 
 router.post("/", validateAppointment, authGuard, authorize("patient"), async (req, res, next) => {
   try {
@@ -22,7 +24,7 @@ router.post("/", validateAppointment, authGuard, authorize("patient"), async (re
       status: { $ne: "cancelled" },
     }).select("_id");
     if (existingBooking) {
-      return res.status(409).json({ success: false, message: "That doctor and time slot is already booked." });
+      return res.status(409).json({ success: false, message: SLOT_CONFLICT_MESSAGE });
     }
 
     const fee = visitType === "video"
@@ -48,7 +50,7 @@ router.post("/", validateAppointment, authGuard, authorize("patient"), async (re
     return res.status(201).json({ success: true, data: populated });
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.doctorId) {
-      return res.status(409).json({ success: false, message: "That doctor and time slot is already booked." });
+      return res.status(409).json({ success: false, message: SLOT_CONFLICT_MESSAGE });
     }
     return next(error);
   }

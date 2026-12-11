@@ -12,7 +12,7 @@ export default function NavBar() {
 
   return (
     <header className="site-header">
-      <Link className="brand" to={token ? "/book" : "/"}>
+      <Link className="brand" to={token ? (role === "doctor" ? "/doctor" : "/book") : "/"}>
         <span className="brand-mark" aria-hidden="true">M</span>
         <span>MediSlot</span>
       </Link>

@@ -1,3 +1,5 @@
+import { formatAppointmentTime } from "../time.js";
+
 const STATUS_COLORS = {
   booked: "blue",
   "checked-in": "teal",
@@ -45,7 +47,7 @@ export default function AppointmentCard({
       </div>
       <dl className="appointment-details">
         <div><dt>Date</dt><dd>{formatDate(date)}</dd></div>
-        <div><dt>Time</dt><dd>{timeSlot}</dd></div>
+        <div><dt>Time</dt><dd>{formatAppointmentTime(timeSlot)}</dd></div>
         <div>
           <dt>Visit type</dt>
           <dd>

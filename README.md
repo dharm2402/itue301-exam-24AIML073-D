@@ -27,7 +27,7 @@ To run the API without the watcher, use `npm start`.
 
 ## MongoDB schemas and booking rules
 
-The `User`, `Doctor`, and `Appointment` Mongoose schemas all use timestamps. Patient phone numbers are ten digits; doctor fees range from ₹100–₹5,000. Appointment indexes cover doctor/date/time (unique for non-cancelled appointments) and patient/date (newest first). Booking validates an available doctor, checks for a non-cancelled clash, computes the fee on the server, and stores the date at UTC midnight. The doctor seed creates four fictional doctors, including one unavailable profile.
+The `User`, `Doctor`, and `Appointment` Mongoose schemas all use timestamps. Patient phone numbers are ten digits; doctor fees range from ₹100–₹5,000. Appointment indexes cover doctor/date/time (unique for non-cancelled appointments) and patient/date (newest first). Booking validates an available doctor, checks for a non-cancelled clash, computes the fee on the server, and stores the date at UTC midnight. A duplicate doctor/date/time booking returns HTTP 409 and the booking form shows a popup asking the patient to choose another time. Patients can choose any hour and minute using AM/PM controls; times are stored as 24-hour `HH:mm` and displayed in 12-hour format. The doctor seed creates four fictional doctors, including one unavailable profile. The booking form gives a clinic-wide estimate of ₹500–₹5,000 (₹400–₹4,000 for video) and confirms the selected doctor's actual server-calculated fee after booking.
 
 Validation evidence: submitting phone `123` returns HTTP 400 with `{"success":false,"message":"Validation failed.","errors":[{"field":"phone","message":"Path \`phone\` is invalid (123)."}]}`. Duplicate email returns HTTP 409.
 

@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { TIME_SLOTS } from "../models/Appointment.js";
 
 export function validateAppointment(req, res, next) {
   const { doctorId, date: dateValue, timeSlot, visitType } = req.body || {};
@@ -19,8 +18,8 @@ export function validateAppointment(req, res, next) {
   if (date < today) {
     return res.status(400).json({ success: false, message: "Appointment date cannot be in the past." });
   }
-  if (!TIME_SLOTS.includes(timeSlot)) {
-    return res.status(400).json({ success: false, message: "timeSlot is not an allowed appointment slot." });
+  if (typeof timeSlot !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(timeSlot)) {
+    return res.status(400).json({ success: false, message: "timeSlot must use a valid 24-hour HH:mm value." });
   }
   if (!["in-person", "video"].includes(visitType)) {
     return res.status(400).json({ success: false, message: "visitType must be in-person or video." });

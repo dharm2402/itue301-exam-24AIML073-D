@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { apiRequest, getApiData } from "../api.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import { to24HourTime } from "../time.js";
 
-const TIME_SLOTS = [
-  "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30",
-];
+const ESTIMATED_FEE_MIN = 500;
+const ESTIMATED_FEE_MAX = 5000;
+const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
+const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
 
 function formatDoctorName(name) {
   return String(name || "").replace(/^Dr\.?\s*/i, "");
@@ -16,7 +18,9 @@ export default function BookAppointmentPage() {
   const [form, setForm] = useState({
     doctorId: "",
     date: "",
-    timeSlot: "",
+    hour: "",
+    minute: "",
+    period: "AM",
     visitType: "in-person",
   });
   const [loading, setLoading] = useState(true);
@@ -43,11 +47,10 @@ export default function BookAppointmentPage() {
   }, []);
 
   const selectedDoctor = doctors.find((doctor) => doctor._id === form.doctorId);
-  const payableFee = selectedDoctor
-    ? form.visitType === "video"
-      ? Math.round(selectedDoctor.consultationFee * 0.8)
-      : selectedDoctor.consultationFee
-    : null;
+  const estimateMultiplier = form.visitType === "video" ? 0.8 : 1;
+  const estimatedFeeMin = Math.round(ESTIMATED_FEE_MIN * estimateMultiplier);
+  const estimatedFeeMax = Math.round(ESTIMATED_FEE_MAX * estimateMultiplier);
+  const timeSlot = to24HourTime(form.hour, form.minute, form.period);
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -64,16 +67,32 @@ export default function BookAppointmentPage() {
       const payload = getApiData(await apiRequest("/appointments", {
         method: "POST",
         token,
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          doctorId: form.doctorId,
+          date: form.date,
+          timeSlot,
+          visitType: form.visitType,
+        }),
       }));
       const response = payload.appointment || payload;
       if (!response?.appointmentNo) {
         throw new Error("The server did not return an appointment number.");
       }
-      setSuccess(`Appointment ${response.appointmentNo} confirmed.`);
-      setForm({ doctorId: "", date: "", timeSlot: "", visitType: "in-person" });
+      const finalFee = Number.isFinite(response.fee) ? ` Final fee: ₹${response.fee}.` : "";
+      setSuccess(`Appointment ${response.appointmentNo} confirmed.${finalFee}`);
+      setForm({
+        doctorId: "",
+        date: "",
+        hour: "",
+        minute: "",
+        period: "AM",
+        visitType: "in-person",
+      });
     } catch (requestError) {
       setError(requestError.message);
+      if (requestError.status === 409) {
+        window.alert(requestError.message);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +118,7 @@ export default function BookAppointmentPage() {
                   <option value="">Select a doctor</option>
                   {doctors.map((doctor) => (
                     <option key={doctor._id} value={doctor._id}>
-                      Dr. {formatDoctorName(doctor.name)} · {doctor.specialization} · ₹{doctor.consultationFee}
+                      Dr. {formatDoctorName(doctor.name)} · {doctor.specialization}
                     </option>
                   ))}
                 </select>
@@ -117,13 +136,30 @@ export default function BookAppointmentPage() {
                     value={form.date}
                   />
                 </label>
-                <label>
-                  Time slot
-                  <select name="timeSlot" onChange={updateField} required value={form.timeSlot}>
-                    <option value="">Select a time</option>
-                    {TIME_SLOTS.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
-                  </select>
-                </label>
+                <fieldset className="time-picker">
+                  <legend>Appointment time</legend>
+                  <label>
+                    Hour
+                    <select name="hour" onChange={updateField} required value={form.hour}>
+                      <option value="">HH</option>
+                      {HOURS.map((hour) => <option key={hour} value={hour}>{hour}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    Minute
+                    <select name="minute" onChange={updateField} required value={form.minute}>
+                      <option value="">MM</option>
+                      {MINUTES.map((minute) => <option key={minute} value={minute}>{minute}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    AM/PM
+                    <select name="period" onChange={updateField} required value={form.period}>
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </label>
+                </fieldset>
               </div>
               <fieldset className="visit-options">
                 <legend>Visit type</legend>
@@ -149,9 +185,14 @@ export default function BookAppointmentPage() {
                 </label>
               </fieldset>
               <div className="fee-summary">
-                <span>Payable fee</span>
-                <strong>₹{payableFee ?? "—"}</strong>
-                {selectedDoctor && form.visitType === "video" && <small>20% video visit discount applied</small>}
+                <span>Estimated fee range</span>
+                <strong>₹{estimatedFeeMin.toLocaleString("en-IN")}–₹{estimatedFeeMax.toLocaleString("en-IN")}</strong>
+                <small>
+                  {selectedDoctor
+                    ? `Estimate for Dr. ${formatDoctorName(selectedDoctor.name)}. The final fee is calculated from this doctor's consultation fee when you book.`
+                    : "Choose a doctor to see an estimate. Your exact fee is confirmed when you book."}
+                  {form.visitType === "video" ? " Video visits are estimated at 80% of in-person fees." : ""}
+                </small>
               </div>
               {error && <p className="error-message" role="alert">{error}</p>}
               {success && <p className="success-message" role="status">{success}</p>}
@@ -170,7 +211,7 @@ export default function BookAppointmentPage() {
           <div className="tip-card">
             <span className="tip-icon" aria-hidden="true">✚</span>
             <h3>Care that fits your day</h3>
-            <p>Appointments are available every 30 minutes from 9:00 AM to 12:30 PM.</p>
+            <p>Choose any appointment time using the hour, minute, and AM/PM selectors.</p>
           </div>
           <div className="tip-card tip-card-soft">
             <p className="eyebrow">Good to know</p>
